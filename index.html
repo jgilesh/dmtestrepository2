@@ -1,0 +1,964 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Trade Planning — demystified</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+<style>
+* { box-sizing:border-box; margin:0; padding:0; }
+body { background:#F5F0E8; font-family:system-ui,-apple-system,sans-serif; color:#1a1108; min-height:100vh; }
+@keyframes fadeUp { from{opacity:0;transform:translateY(12px)} to{opacity:1;transform:translateY(0)} }
+@keyframes slideIn { from{opacity:0;transform:translateX(-8px)} to{opacity:1;transform:translateX(0)} }
+.fu { animation:fadeUp 0.3s ease forwards; }
+.si { animation:slideIn 0.25s ease forwards; }
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-thumb{background:#C4A460;border-radius:3px}
+@media (max-width:620px){ .g2 { grid-template-columns:1fr !important; } }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState } = React;
+const OR="#F5853F",RD="#D94F2A",GR="#0D9E6E",GD="#C4A460",PU="#7C5CBF",BL="#2A7ED4",DK="#1a1108",CA="#fffcf7",BD="#e8ddd0";
+const SC="#C0392B";
+
+// ── Resource links ────────────────────────────────────────────
+const LINK = {
+  ta:       "https://technical-analysis-mu.vercel.app/",
+  chain:    "https://options-chain-decoder.vercel.app/",
+  calc:     "https://options-return-calculator-dm.vercel.app/",
+  checklist:"https://pre-trade-checklist.vercel.app/",
+  econ:     "https://university.financesdemystified.com/products/communities/v2/financesdemystified/channel/ff2c22e6-5003-4a10-8a34-2ab42f3e9b15?type=forum",
+  planner1: "https://kajabi-communities-documents.s3.us-west-2.amazonaws.com/d8082a79-cf09-476a-b7de-be557072222a",
+  planner23:"https://kajabi-communities-documents.s3.us-west-2.amazonaws.com/b0f3bd36-41da-46bb-bd7b-634990968879",
+  planner:  "https://kajabi-communities-documents.s3.us-west-2.amazonaws.com/b0f3bd36-41da-46bb-bd7b-634990968879",
+};
+
+// ── Resource tools (same on every tab) ────────────────────────
+const TOOLS = [
+  {icon:"📝",label:"Trade Plan",url:LINK.planner,note:"Your written plan for this trade. Print it and keep it."},
+  {icon:"📋",label:"Pre-Trade Checklist",url:LINK.checklist,note:"Five questions that confirm the plan holds up."},
+  {icon:"📊",label:"Technical Analysis",url:LINK.ta,note:"The framework for reading trend, levels, and structure."},
+  {icon:"🧮",label:"Return Calculator",url:LINK.calc,note:"Run premium, position size, and max risk before you enter."},
+];
+
+// ── Style data ────────────────────────────────────────────────
+const STYLES = {
+  scalp: {
+    id:"scalp", label:"Scalp", color:SC,
+    desc:"Minutes to an hour · Fastest style",
+    time:"Minutes",
+    shortDef:"Enter and exit within minutes to an hour. The fastest style — built for quick, small moves.",
+    definition:"A scalp is the fastest options trading style — you're in and out within minutes to an hour, targeting a small, quick move. Scalping requires sharp focus and very short timeframes, since the setup develops and resolves much faster than any other style. If the trade is not working within that window, the thesis is stale and you're out.",
+    conditions:"Clear index direction — not chop. Above-average volume, and VIX in a workable range. If SPY is drifting sideways on light volume, there's no edge. Don't force it.",
+    signal:"A clean break and hold of an intraday level — VWAP or a session high/low — with a volume push confirming it, HINT lining up the signal, and a clear RSI trend.",
+    hold:"Minutes to an hour. If it's not working within that window, the thesis is stale — exit.",
+    stack:"15-Min → 5-Min → 1-Min",
+    contractShort:"7–14 DTE · Delta 0.60–0.70 · risk ≤ 3%",
+    target:"20–30% gain on premium. Take it and move on. Scalps reward discipline over greed.",
+    invalid:"15–20% loss on premium — non-negotiable. The whole model breaks if you let one scalp turn into a 'hold and hope.'",
+    charts:[
+      {tf:"15-Min",color:SC,role:"Intraday Trend",q:"What is the intraday trend and bias?",checks:["Clear intraday trend direction — up for calls, down for puts","Price trending, not chopping sideways on light volume","The higher timeframe sets the bias — never let the 1-minute talk you out of what the 15-minute is telling you"]},
+      {tf:"5-Min",color:SC,role:"Structure",q:"Is a clean structure forming at a level that matters?",checks:["Price at or approaching an intraday level — VWAP or session high/low","Structure is clean and readable — not erratic","Volume building as price approaches the level"]},
+      {tf:"1-Min",color:SC,role:"Trigger",q:"Is this the exact trigger to enter?",checks:["Clean break AND hold of the level with a volume push","HINT signal lining up with the entry","Clear RSI trend confirming momentum"]},
+    ],
+    chain:{strike:"At the money, or one strike in the money",dte:"7–14 DTE",delta:"0.60–0.70",theta:"Barely matters — you're out the same session",oi:"500+",volume:"Active same-day volume on the contract itself, not just the stock",premium:"3% or less of account"},
+    green:["Clear index direction with above-average volume","VIX in a workable range (under ~22)","Break and hold of the level with volume confirming","HINT and RSI aligned with the entry"],
+    red:["SPY drifting sideways on light volume — no edge","VIX above 22–23 — noise takes you out before the thesis plays out","Entering intra-candle before the close confirms","Letting a scalp turn into a 'hold and hope'"],
+    candle:"1-minute",
+    mindset:"\"Break and hold of the level with volume, HINT lining up, RSI trending. Candle closed. In — and out within the hour, win or lose.\"",
+  },
+  daytrade: {
+    id:"daytrade", label:"Day Trade", color:RD,
+    desc:"Hours · Same-day exit",
+    time:"Hours",
+    shortDef:"Enter and exit the same day, holding minutes to a few hours. Faster-paced than a swing, but not as rapid as a scalp.",
+    definition:"A day trade is a same-day options trade — you enter and exit before the market closes, with no overnight exposure. Compared to a scalp, a day trade holds for a longer stretch of the session and targets a larger intraday move. It still requires a trending market and active attention, but the pace is a step slower than scalping.",
+    conditions:"Clear index direction — not chop. Above-average volume, and VIX in a workable range. Same conditions as a scalp, but you're giving the move more of the session to develop.",
+    signal:"A clean break and hold of an intraday level — VWAP or a session high/low — with volume confirming, HINT lining up the signal, and a clear RSI trend.",
+    hold:"Minutes to a few hours. In and out the same day — no overnight exposure.",
+    stack:"1-Hour → 30-Min → 5-Min",
+    contractShort:"7–14 DTE · Delta 0.60–0.70 · risk ≤ 3%",
+    target:"20–30% gain on premium. Take it and move on.",
+    invalid:"15–20% loss on premium — non-negotiable. The trade is invalid the moment that level is hit.",
+    charts:[
+      {tf:"1-Hour",color:RD,role:"Session Trend",q:"What is the trend heading into this session?",checks:["Clear direction on the hourly — up for calls, down for puts","Price trending, not chopping sideways on light volume","The hourly sets the bias for the session — the 5-minute never overrules it"]},
+      {tf:"30-Min",color:RD,role:"Structure & Entry Zone",q:"Is a clean structure forming at a level that matters?",checks:["Price at or approaching an intraday level — VWAP or session high/low","Structure is clean and readable — not erratic","Volume building as price approaches the level"]},
+      {tf:"5-Min",color:RD,role:"Trigger",q:"Is this the exact trigger to enter?",checks:["Clean break AND hold of the level with a volume push","HINT signal lining up with the entry","Clear RSI trend confirming momentum"]},
+    ],
+    chain:{strike:"At the money, or one strike in the money",dte:"7–14 DTE",delta:"0.60–0.70",theta:"Minor factor — you're out the same session",oi:"500+",volume:"Active same-day volume on the contract itself, not just the stock",premium:"3% or less of account"},
+    green:["Clear index direction with above-average volume","VIX in a workable range","Break and hold of the level with volume confirming","HINT and RSI aligned with the entry"],
+    red:["SPY drifting sideways on light volume — no edge","VIX above 22–23 — too noisy","Entering intra-candle before the close confirms","Holding past the session into overnight risk"],
+    candle:"5-minute",
+    mindset:"\"Clear direction, real volume, level breaking and holding. I take what the session gives me and I'm flat by the close.\"",
+  },
+  swing: {
+    id:"swing", label:"Swing Trade", color:OR,
+    desc:"Several days to a few weeks",
+    time:"Days to weeks",
+    shortDef:"Hold a contract for several days to a few weeks. You're positioning for a setup that needs time to develop — not just today's move.",
+    definition:"A swing trade holds an options contract for several days to a few weeks. You're not trading today's move — you're positioning for a setup that needs time to play out. Swing trading requires carrying overnight exposure, which is why the chart setup needs to be clean and well-confirmed before entry. This is the most common style for options beginners who want more time to be right without the pressure of a same-day exit.",
+    conditions:"Price at a well-tested support or resistance level, in line with the larger trend, with a momentum read confirming — RSI behavior, a clean candle signal, HINT flagging the entry. The read must line up: trend, level, pause, then decision. And the name needs a real reason to move — a catalyst or sector strength, not a random ticker someone mentioned online.",
+    signal:"A confirmed reaction at your level: a candle close in your direction off support or resistance, with momentum agreeing. Better to miss the first move and enter on confirmation than guess the bottom.",
+    hold:"Several days to a few weeks. You carry overnight exposure — the setup needs to justify it.",
+    stack:"Daily → 4-Hour → 1-Hour",
+    contractShort:"30–60 DTE · Delta 0.40–0.60 · risk 3–5%",
+    target:"2R as a baseline, scaling out as it runs. If you risked $200, your first target is +$400.",
+    invalid:"1R — typically a close beyond the level that formed your thesis. When the reason you entered is gone, you're gone.",
+    charts:[
+      {tf:"Daily",color:OR,role:"Primary Trend & Levels",q:"Which direction is the trend, and where are the levels that matter?",checks:["Primary trend direction is clear — the daily is the boss","Key support and resistance levels identified and well-tested","The name has a real reason to move — catalyst or sector strength"]},
+      {tf:"4-Hour",color:OR,role:"Structure & Entry Zone",q:"Is price setting up at one of those levels, or is it in no-man's-land?",checks:["Price at or approaching a key daily level — not floating between levels","Structure refining cleanly around the entry zone","No-man's-land = no trade. Wait for price to reach a level that matters"]},
+      {tf:"1-Hour",color:OR,role:"Trigger",q:"Is momentum actually turning here, or am I early?",checks:["Candle close in your direction off the level — confirmation, not a guess","Momentum agreeing — RSI behavior supporting the move","HINT flagging the entry"]},
+    ],
+    chain:{strike:"At the money, or one strike in the money",dte:"30–60 DTE",delta:"0.40–0.60",theta:"≤ 50% of Delta",oi:"500+",volume:"Steady daily volume on the contract — you need a clean exit days from now",premium:"3–5% of account"},
+    green:["Trend, level, pause, then decision — the full read lines up","Price at a well-tested level in line with the larger trend","Real catalyst or sector strength behind the name","Confirmed candle close at the level with momentum agreeing"],
+    red:["Price in no-man's-land between levels","Random ticker with no real reason to move","Guessing the bottom instead of waiting for confirmation","Holding a directional option into earnings — IV crush works against you"],
+    candle:"1-hour (sometimes the 4-hour)",
+    mindset:"\"Trend, level, pause, then decision. The daily is the boss. I'd rather miss the first move and enter on confirmation than guess the bottom.\"",
+  },
+  leap: {
+    id:"leap", label:"LEAP", color:PU,
+    desc:"A year or more",
+    time:"Multiple months",
+    shortDef:"A long-dated contract held for a year or more. You're expressing a high-conviction directional view — 'I believe in this company,' not 'I think it pops this week.'",
+    definition:"A LEAP (Long-term Equity AnticiPation Security) is an option contract with a year or more until expiration. Instead of trading short-term price moves, you're expressing high conviction on a quality name over a long horizon — strong fundamentals and a multi-quarter or multi-year story. A LEAP gives you stock-like exposure without tying up the full cash for shares. It's for 'I believe in this company,' not 'I think it pops this week.'",
+    conditions:"High conviction on a quality name over a long horizon: strong fundamentals, a multi-quarter or multi-year story, and you want stock-like exposure without tying up the full cash for shares.",
+    signal:"The macro structure matters — the entry is about the weekly and monthly trend and major levels, not a short-term candle. For a year-plus hold, the daily noise doesn't matter.",
+    hold:"A year or more. The whole point is buying time so a temporary dip doesn't wipe you out.",
+    stack:"Monthly → Weekly → Daily",
+    contractShort:"12+ months · Delta 0.70–0.80 · risk 3–5%",
+    target:"Let winners run and reassess at +50–100%. Often roll up to lock gains and reduce risk rather than fully exiting a name you still believe in.",
+    invalid:"A break of the major weekly or monthly trend, or a fundamental change in the story — not a short-term price dip. Exit on a broken thesis, not on noise.",
+    charts:[
+      {tf:"Monthly",color:PU,role:"Big-Picture Trend",q:"Is the long-term story and trend intact?",checks:["Clear long-term uptrend on the monthly chart","Strong fundamentals — a multi-quarter or multi-year story","No major top or trend break forming at the monthly level"]},
+      {tf:"Weekly",color:PU,role:"Major Levels",q:"Where are the major levels, and is the macro structure healthy?",checks:["Major weekly levels identified — these define your exit trigger","Weekly trend confirms the monthly story","Daily noise doesn't matter for the thesis — the macro structure does"]},
+      {tf:"Daily",color:PU,role:"Entry Timing",q:"Am I paying a fair price to get into this position?",checks:["Price is not extended far above a major weekly level","A pullback or consolidation is offering a better entry than chasing","No rush — a year-plus hold does not depend on getting in today"]},
+    ],
+    chain:{strike:"Deep in the money — the contract should behave like the stock",dte:"12+ months — often 18–24",delta:"0.70–0.80 (deep ITM)",theta:"Low by design — deep ITM carries far less decay risk",oi:"500+",volume:"Thinner is normal on long-dated contracts — lean on open interest and use limit orders",premium:"3–5% of account"},
+    green:["High conviction on a quality name with strong fundamentals","12+ months of time — a temporary dip can't wipe you out","Delta 0.70–0.80 — the contract behaves like the stock (stock replacement)","Weekly and monthly trend fully aligned"],
+    red:["'I think it pops this week' thinking on a long-dated contract","A broken weekly or monthly trend — the thesis is gone","A fundamental change in the story","Exiting on short-term noise instead of a broken thesis"],
+    candle:"weekly",
+    mindset:"\"This is 'I believe in this company,' not 'I think it pops this week.' I exit on a broken thesis, not on noise.\"",
+  },
+};
+
+const STYLE_ORDER = ["scalp","daytrade","swing","leap"];
+
+const CHAIN_META = [
+  {key:"strike",  icon:"🎯", label:"Strike Price", ask:"Where is the strike relative to the current stock price?",
+   why:"Strike determines whether the contract is in the money, at the money, or out of the money. Moving farther out of the money generally lowers the premium, but also requires a larger move in the stock for the contract to become profitable. Compare strike choices in the context of your thesis, expected move, and cost.",
+   ref:"The Options Chain module covers strike selection in full detail."},
+  {key:"delta",   icon:"📡", label:"Delta", ask:"How much exposure to the stock's movement do I want, and what am I paying for it?",
+   why:"Delta estimates how much the option price may change for a $1 move in the stock. Higher-delta contracts generally respond more to movement in the underlying stock, while lower-delta contracts generally cost less but capture less of the stock's move.",
+   ref:"The Options Chain module covers Delta and all Greeks in full detail."},
+  {key:"dte",     icon:"📅", label:"DTE — Days to Expiration", ask:"Does this expiration give my trade enough time to reach my target?",
+   why:"DTE is how many days remain before the option expires. Your expiration should give your trade thesis enough time to develop. Shorter-dated contracts have less time for the move to happen and are more exposed to accelerating time decay as expiration approaches.",
+   guidance:"For newer traders, Dominique recommends starting with the swing setup: at least 30 days to expiration, so the trade has time to work. Faster styles use shorter expirations because the thesis resolves inside a session.",
+   ref:"The Options Chain module covers DTE and expiration in full detail."},
+  {key:"theta",   icon:"🔢", label:"Theta", ask:"How much time decay am I taking on, given how long my trade may need to work?",
+   why:"Time decay — the amount an option's value decreases as time passes, all else being equal. Theta becomes increasingly important as expiration approaches.",
+   ref:"The Options Chain module covers Theta in full detail."},
+  {key:"oi",      icon:"📊", label:"Open Interest", ask:"Is there enough participation in this contract to enter and exit efficiently?",
+   why:"Open interest shows how many contracts at this strike and expiration are currently open. Higher open interest can be one sign of an active options market, but it doesn't tell you by itself whether you'll get a good fill. Check the bid/ask spread alongside it.",
+   ref:"The Options Chain module covers Open Interest in full detail."},
+  {key:"volume",  icon:"💧", label:"Volume", ask:"Is this contract actively trading, with enough liquidity for me to get in and out?",
+   why:"Volume shows how many contracts at this strike and expiration have traded today. Higher volume can indicate an actively traded contract, but it should be considered alongside open interest and the bid/ask spread when evaluating liquidity.",
+   ref:"The Options Chain module covers Volume in full detail."},
+  {key:"premium", icon:"💼", label:"Premium, Position Size & Max Risk", ask:"Can I take this position without exceeding my planned risk?",
+   why:"The contract premium determines what one contract costs. Before entering, make sure the position fits within the maximum risk you've already defined for the trade.",
+   ref:"The Return Calculator runs this math for you before you enter."},
+];
+
+// ── Shared components ─────────────────────────────────────────
+
+function RuleBox({rule,color}){return(<div style={{background:"linear-gradient(130deg,#1a1108,#2c1d0e)",borderRadius:"8px",padding:"11px 13px",marginBottom:"10px",borderLeft:"3px solid "+(color||OR)}}><div style={{fontSize:"0.62rem",fontWeight:"700",letterSpacing:"0.12em",textTransform:"uppercase",color:"#9a7a55",marginBottom:"6px"}}>⚡ The Rule</div><div style={{fontSize:"0.78rem",lineHeight:"1.65",color:"#e8ddd0"}}>{rule}</div></div>);}
+
+function SectionLabel({label,sub,color}){return(<div style={{display:"flex",alignItems:"center",gap:"10px",marginBottom:"12px",paddingBottom:"8px",borderBottom:"2px solid #e8ddd033"}}><div style={{width:"3px",height:"22px",background:color||OR,borderRadius:"2px"}}/><div><div style={{fontWeight:"700",fontSize:"0.88rem",color:DK}}>{label}</div>{sub&&<div style={{fontSize:"0.72rem",color:"#8a7560"}}>{sub}</div>}</div></div>);}
+
+function NextBtn({label,onClick}){return(<button onClick={onClick} style={{background:OR,border:"none",borderRadius:"999px",padding:"10px 26px",color:"#fff",fontWeight:"700",fontSize:"0.82rem",letterSpacing:"0.06em",cursor:"pointer",display:"flex",alignItems:"center",gap:"6px",margin:"20px auto 0"}}>{label} →</button>);}
+
+function GreenRed({green,red,greenLabel,redLabel}){return(<div className="g2" style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"8px",marginTop:"10px"}}><div style={{background:"#e8faf3",borderRadius:"8px",padding:"10px 12px"}}><div style={{fontSize:"0.6rem",fontWeight:"700",letterSpacing:"0.1em",textTransform:"uppercase",color:GR,marginBottom:"6px"}}>✅ {greenLabel||"Green flags"}</div>{green.map((g,i)=>(<div key={i} style={{display:"flex",gap:"6px",marginBottom:"4px"}}><div style={{width:"5px",height:"5px",borderRadius:"50%",background:GR,marginTop:"5px",flexShrink:0}}/><div style={{fontSize:"0.72rem",color:"#052e16",lineHeight:"1.5"}}>{g}</div></div>))}</div><div style={{background:"#fff0ee",borderRadius:"8px",padding:"10px 12px"}}><div style={{fontSize:"0.6rem",fontWeight:"700",letterSpacing:"0.1em",textTransform:"uppercase",color:RD,marginBottom:"6px"}}>🚩 {redLabel||"Red flags"}</div>{red.map((r,i)=>(<div key={i} style={{display:"flex",gap:"6px",marginBottom:"4px"}}><div style={{width:"5px",height:"5px",borderRadius:"50%",background:RD,marginTop:"5px",flexShrink:0}}/><div style={{fontSize:"0.72rem",color:"#5a1a1a",lineHeight:"1.5"}}>{r}</div></div>))}</div></div>);}
+
+// Flag cards with a title and an explanation (universal flags on Validate)
+function FlagCards({items,tone}){
+  const isGreen = tone==="green";
+  const bg = isGreen?"#e8faf3":"#fff0ee";
+  const accent = isGreen?GR:RD;
+  const txt = isGreen?"#052e16":"#5a1a1a";
+  return(
+    <div style={{background:bg,borderRadius:"10px",padding:"12px 14px"}}>
+      <div style={{fontSize:"0.6rem",fontWeight:"700",letterSpacing:"0.1em",textTransform:"uppercase",color:accent,marginBottom:"9px"}}>{isGreen?"✅ Green flags":"🚩 Red flags"}</div>
+      {items.map((it,i)=>(
+        <div key={i} style={{marginBottom:i<items.length-1?"11px":0}}>
+          <div style={{fontSize:"0.78rem",fontWeight:"700",color:txt,marginBottom:"2px"}}>{it.title}</div>
+          <div style={{fontSize:"0.75rem",color:txt,opacity:0.85,lineHeight:"1.55"}}>{it.body}</div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function InfoCard({icon,title,color,children}){return(<div style={{background:CA,border:"1px solid "+BD,borderRadius:"12px",padding:"14px 16px",borderLeft:"4px solid "+color}}><div style={{display:"flex",alignItems:"center",gap:"8px",marginBottom:"8px"}}><span style={{fontSize:"1.1rem"}}>{icon}</span><span style={{fontWeight:"700",fontSize:"0.82rem",color:DK}}>{title}</span></div><div style={{fontSize:"0.78rem",color:"#5a4535",lineHeight:"1.6"}}>{children}</div></div>);}
+
+// ── QDA — dark tab opener ─────────────────────────────────────
+function QDA({question,options,action,color}){
+  const c = color||OR;
+  return(
+    <div style={{background:"linear-gradient(130deg,#1a1108,#2c1d0e)",borderRadius:"12px",padding:"18px 20px",marginBottom:"16px"}}>
+      <div style={{fontSize:"0.62rem",fontWeight:"700",letterSpacing:"0.15em",textTransform:"uppercase",color:"#9a7a55",marginBottom:"7px"}}>❓ The Question</div>
+      <div style={{fontFamily:"Georgia,serif",fontSize:"1.15rem",color:"#fff",lineHeight:"1.4",marginBottom:"13px"}}>{question}</div>
+      <div style={{display:"flex",alignItems:"center",gap:"10px",marginBottom:"13px",flexWrap:"wrap"}}>
+        <span style={{fontSize:"0.62rem",fontWeight:"700",letterSpacing:"0.15em",textTransform:"uppercase",color:"#9a7a55",flexShrink:0}}>⚖️ Decision</span>
+        <div style={{display:"flex",gap:"7px",alignItems:"center",flexWrap:"wrap"}}>
+          {options.map((o,i)=>(
+            <span key={o} style={{display:"inline-block",padding:"4px 13px",borderRadius:"999px",background:i===0?c:"rgba(255,255,255,0.08)",border:"1px solid "+(i===0?c:"rgba(255,255,255,0.16)"),color:i===0?"#fff":"#d4a87a",fontSize:"0.72rem",fontWeight:"700",letterSpacing:"0.04em"}}>{o}</span>
+          ))}
+        </div>
+      </div>
+      <div style={{borderTop:"1px solid rgba(255,255,255,0.09)",paddingTop:"12px"}}>
+        <div style={{fontSize:"0.62rem",fontWeight:"700",letterSpacing:"0.15em",textTransform:"uppercase",color:"#9a7a55",marginBottom:"6px"}}>✅ The Action</div>
+        <div style={{fontSize:"0.83rem",color:"#e8ddd0",lineHeight:"1.65"}}>{action}</div>
+      </div>
+    </div>
+  );
+}
+
+// ── Dominique's question ──────────────────────────────────────
+function DomQ({children}){
+  return(
+    <div style={{background:CA,border:"1px solid "+BD,borderLeft:"4px solid "+GD,borderRadius:"12px",padding:"16px 18px",margin:"18px 0 14px",display:"flex",gap:"13px",alignItems:"flex-start"}}>
+      <div style={{fontSize:"1.3rem",flexShrink:0,lineHeight:"1.3"}}>💬</div>
+      <div>
+        <div style={{fontSize:"0.62rem",fontWeight:"700",letterSpacing:"0.14em",textTransform:"uppercase",color:"#8a7560",marginBottom:"6px"}}>Dominique's Question</div>
+        <div style={{fontFamily:"Georgia,serif",fontStyle:"italic",fontSize:"1rem",color:DK,lineHeight:"1.55"}}>"{children}"</div>
+      </div>
+    </div>
+  );
+}
+
+// ── Ask yourself, with both outcomes ──────────────────────────
+function AskYourself({question,no,yes,color}){
+  const c = color||OR;
+  return(
+    <div style={{background:CA,border:"1px solid "+BD,borderLeft:"4px solid "+c,borderRadius:"12px",padding:"16px 18px",margin:"18px 0 0"}}>
+      <div style={{display:"flex",gap:"13px",alignItems:"flex-start",marginBottom:"12px"}}>
+        <div style={{fontSize:"1.3rem",flexShrink:0,lineHeight:"1.3"}}>🤔</div>
+        <div>
+          <div style={{fontSize:"0.62rem",fontWeight:"700",letterSpacing:"0.14em",textTransform:"uppercase",color:"#8a7560",marginBottom:"6px"}}>Ask Yourself</div>
+          <div style={{fontFamily:"Georgia,serif",fontStyle:"italic",fontSize:"1rem",color:DK,lineHeight:"1.55"}}>"{question}"</div>
+        </div>
+      </div>
+      <div style={{display:"grid",gap:"7px"}}>
+        <div style={{display:"flex",gap:"9px",alignItems:"flex-start",background:"#fff0ee",borderRadius:"8px",padding:"9px 12px"}}>
+          <span style={{fontSize:"0.72rem",fontWeight:"700",color:RD,flexShrink:0,minWidth:"26px"}}>No</span>
+          <span style={{fontSize:"0.78rem",color:"#5a1a1a",lineHeight:"1.55"}}>{no}</span>
+        </div>
+        <div style={{display:"flex",gap:"9px",alignItems:"flex-start",background:"#e8faf3",borderRadius:"8px",padding:"9px 12px"}}>
+          <span style={{fontSize:"0.72rem",fontWeight:"700",color:GR,flexShrink:0,minWidth:"26px"}}>Yes</span>
+          <span style={{fontSize:"0.78rem",color:"#052e16",lineHeight:"1.55"}}>{yes}</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── Resource links ────────────────────────────────────────────
+function Resources({items,title}){
+  const hasNotes = items.some(i=>i.note);
+  return(
+    <div style={{background:CA,border:"1px solid "+BD,borderRadius:"12px",padding:"14px 16px",marginTop:"16px"}}>
+      <div style={{fontSize:"0.62rem",fontWeight:"700",letterSpacing:"0.14em",textTransform:"uppercase",color:"#8a7560",marginBottom:"10px"}}>🔗 {title||"Resource Tools"}</div>
+      {hasNotes?(
+        <div style={{display:"grid",gap:"9px"}}>
+          {items.map(it=>(
+            <div key={it.label} style={{display:"flex",alignItems:"center",gap:"12px",flexWrap:"wrap"}}>
+              <a href={it.url} target="_blank" rel="noopener noreferrer"
+                style={{display:"inline-flex",alignItems:"center",gap:"7px",background:"#f7f0e6",border:"1px solid "+BD,borderRadius:"999px",padding:"7px 15px",textDecoration:"none",color:DK,fontSize:"0.76rem",fontWeight:"700",transition:"all 0.15s",flexShrink:0,whiteSpace:"nowrap"}}
+                onMouseOver={e=>{e.currentTarget.style.borderColor=OR;e.currentTarget.style.color=OR;}}
+                onMouseOut={e=>{e.currentTarget.style.borderColor=BD;e.currentTarget.style.color=DK;}}>
+                <span>{it.icon}</span>{it.label}<span style={{color:"#b0a090",fontSize:"0.7rem"}}>↗</span>
+              </a>
+              <span style={{fontSize:"0.75rem",color:"#8a7560",lineHeight:"1.5",flex:1,minWidth:"160px"}}>{it.note}</span>
+            </div>
+          ))}
+        </div>
+      ):(
+        <div style={{display:"flex",flexWrap:"wrap",gap:"8px"}}>
+          {items.map(it=>(
+            <a key={it.label} href={it.url} target="_blank" rel="noopener noreferrer"
+              style={{display:"inline-flex",alignItems:"center",gap:"7px",background:"#f7f0e6",border:"1px solid "+BD,borderRadius:"999px",padding:"7px 15px",textDecoration:"none",color:DK,fontSize:"0.76rem",fontWeight:"700",transition:"all 0.15s"}}
+              onMouseOver={e=>{e.currentTarget.style.borderColor=OR;e.currentTarget.style.color=OR;}}
+              onMouseOut={e=>{e.currentTarget.style.borderColor=BD;e.currentTarget.style.color=DK;}}>
+              <span>{it.icon}</span>{it.label}<span style={{color:"#b0a090",fontSize:"0.7rem"}}>↗</span>
+            </a>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+
+
+// ═══════════════════════════════════════════════════════════════
+// TAB 1 — IDEA
+// ═══════════════════════════════════════════════════════════════
+function TabIdea({onNext}){
+  return(
+    <div className="fu">
+      <QDA
+        question="Do I have a trade idea worth exploring?"
+        options={["Explore","Keep Looking"]}
+        action="Start with your watchlist. Look for a name you know, then use the chart to identify an opportunity worth investigating."
+        color={GD}
+      />
+
+      <SectionLabel label="1. Start With Your Watchlist" sub="Build a focused watchlist of liquid, actively traded names you can learn well." color={GD}/>
+      <div style={{background:CA,border:"1px solid "+BD,borderRadius:"12px",padding:"15px 17px",marginBottom:"14px",fontSize:"0.83rem",color:"#3d2e1e",lineHeight:"1.7"}}>
+        Dominique prefers to trade companies she knows well rather than constantly chasing unfamiliar names. The goal isn't to find every possible trade. It's to build familiarity with a focused group of actively traded stocks so you can recognize when something interesting is happening.
+      </div>
+
+      <div style={{fontSize:"0.72rem",fontWeight:"700",letterSpacing:"0.12em",textTransform:"uppercase",color:"#8a7560",marginBottom:"10px"}}>What belongs on the list?</div>
+      <div className="g2" style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"10px",marginBottom:"16px"}}>
+        <InfoCard icon="📈" title="Names you know" color={GR}>Focus on companies you follow regularly. The more familiar you are with how a stock typically moves, the easier it is to recognize when something is different.</InfoCard>
+        <InfoCard icon="💧" title="Plenty of liquidity" color={BL}>Look for actively traded stocks with consistent participation.</InfoCard>
+        <InfoCard icon="🔢" title="An active options market" color={OR}>If you're trading options, look for names with meaningful options activity and reasonable bid/ask spreads. You'll evaluate the specific contract later.</InfoCard>
+        <InfoCard icon="🔥" title="Where the action is" color={GD}>Pay attention to names repeatedly showing up among active stocks and on your scanners. Activity can help point you toward where traders are paying attention.</InfoCard>
+      </div>
+
+      <RuleBox rule="Your watchlist gives you somewhere to look. The chart gives you a reason to trade." color={GD}/>
+
+      <SectionLabel label="2. Find the Idea" sub="What is the chart showing you?" color={GD}/>
+      <div className="g2" style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"10px",marginBottom:"14px"}}>
+        <InfoCard icon="📊" title="Scan your charts" color={GD}>Scan the charts on your watchlist using the Technical Analysis process you've already learned. You're looking for a chart that gives you a reason to take a closer look, not a reason to place an order yet.</InfoCard>
+        <InfoCard icon="📝" title="Open your Trade Plan" color={PU}>Once a chart has your attention, start documenting what you see. Record the ticker and date, then capture the trend, key support and resistance levels, and any pause or indecision you're seeing on the chart.</InfoCard>
+      </div>
+
+      <AskYourself
+        question="Can I clearly explain, in one sentence, why this stock has my attention today?"
+        no="Keep looking. Nothing on the list has earned a closer look yet."
+        yes="Continue building the trade."
+        color={GD}
+      />
+
+      <NextBtn label="Next: Check the Context" onClick={onNext}/>
+    </div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════════════
+// TAB 2 — CONTEXT
+// ═══════════════════════════════════════════════════════════════
+function TabContext({onNext}){
+  return(
+    <div className="fu">
+      <QDA
+        question="Does today's market support trading?"
+        options={["Trade","Wait"]}
+        action="If the context supports your idea, continue to validate the setup. If it doesn't, wait. There is always another trade."
+        color={PU}
+      />
+
+      <SectionLabel label="Before You Evaluate the Trade" sub="Check the environment around your idea before evaluating the setup." color={PU}/>
+
+      <div style={{background:CA,border:"1px solid "+BD,borderRadius:"14px",overflow:"hidden",marginBottom:"16px"}}>
+        {[
+          {n:"1",color:PU,title:"SPY & QQQ — broad market direction",body:"What is the broad market doing? Is there clear direction, or is the market drifting sideways on light volume? Note any significant gap or change in conditions that could affect your setup."},
+          {n:"2",color:PU,title:"VIX — market fear level",body:"Check VIX to understand the volatility environment. Dominique treats VIX above 25, and especially into the 30s, as a sign of extreme volatility, when she may favor puts or stay on the sidelines."},
+          {n:"3",color:OR,title:"Sector ETFs — where is money rotating?",body:"Look at XLK (technology), XLF (financials), XLE (energy), and XLV (healthcare) to see where money is rotating. Check whether the stock's sector is supporting or fighting your thesis."},
+          {n:"4",color:OR,title:"Economic calendar — what is scheduled today?",body:"CPI, Fed decisions, jobs numbers. Know whether a major economic release is scheduled during your expected trade window."},
+          {n:"5",color:GD,title:"Earnings and news scan",body:"Check for earnings, company news, or another catalyst that could affect the trade during your expected hold period."},
+        ].map((s,i,arr)=>(
+          <div key={s.n} style={{display:"flex",gap:"12px",alignItems:"flex-start",padding:"12px 16px",borderBottom:i<arr.length-1?"1px solid "+BD:"none"}}>
+            <div style={{width:"26px",height:"26px",borderRadius:"50%",background:s.color,color:"#fff",fontWeight:"700",fontSize:"0.78rem",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0,marginTop:"1px"}}>{s.n}</div>
+            <div><div style={{fontWeight:"700",fontSize:"0.85rem",color:DK,marginBottom:"3px"}}>{s.title}</div><div style={{fontSize:"0.78rem",color:"#5a4535",lineHeight:"1.55"}}>{s.body}</div></div>
+          </div>
+        ))}
+      </div>
+
+      <AskYourself
+        question="Does today's market make this trade idea stronger, or weaker?"
+        no="Wait. Keep watching the idea."
+        yes="Continue building the trade."
+        color={PU}
+      />
+
+      <NextBtn label="Next: Validate the Setup" onClick={onNext}/>
+    </div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════════════
+// TAB 3 — VALIDATE THE SETUP
+// ═══════════════════════════════════════════════════════════════
+const UNIVERSAL_GREEN = [
+  {title:"Price is at a meaningful level", body:"Price is approaching or reacting to a support, resistance, or other level identified through your technical analysis."},
+  {title:"The timeframes tell a coherent story", body:"The larger timeframe provides context; the smaller timeframe helps you see how price is behaving within it."},
+  {title:"Price action confirms the idea", body:"Rather than anticipating the move, you're seeing evidence on the chart that supports your thesis."},
+  {title:"Volume supports the move", body:"Participation is supporting rather than undermining what you're seeing in price."},
+];
+const UNIVERSAL_RED = [
+  {title:"Price is between meaningful levels", body:"There's no clear location from which to define the trade."},
+  {title:"The timeframes conflict", body:"What you're seeing on one timeframe isn't supported by the larger picture."},
+  {title:"Price action hasn't confirmed the idea", body:"You're anticipating what you hope happens next rather than responding to what price has actually done."},
+  {title:"The chart is unclear or choppy", body:"If you can't clearly identify the structure, there may not be a setup yet."},
+];
+
+function TabValidate({onNext}){
+  return(
+    <div className="fu">
+      <QDA
+        question="Is the setup valid?"
+        options={["Yes","No"]}
+        action="If the setup is valid, continue building the trade. If it isn't, wait. A trade idea can be interesting without being ready to trade."
+        color={GR}
+      />
+
+      <SectionLabel label="Green Flags and Red Flags" sub="What supports the setup, and what challenges it?" color={GR}/>
+      <div className="g2" style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"10px",marginBottom:"20px"}}>
+        <FlagCards items={UNIVERSAL_GREEN} tone="green"/>
+        <FlagCards items={UNIVERSAL_RED} tone="red"/>
+      </div>
+
+      <SectionLabel label="Check the Bigger Picture" sub="Don't validate an idea from a single chart. Zoom out before you zoom in." color={GR}/>
+      <div className="g2" style={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:"10px",marginBottom:"12px"}}>
+        {[
+          {n:"1",color:PU,title:"Higher timeframe",desc:"Sets the bias. This chart is the boss. Never let the fastest chart talk you out of what the slowest one is telling you."},
+          {n:"2",color:OR,title:"Middle timeframe",desc:"Shows the structure and the entry zone. Is price actually arriving at a level, or floating between them?"},
+          {n:"3",color:GR,title:"Lower timeframe",desc:"Times the trigger only. It never overrules the bias. It just tells you when to act on it."},
+        ].map(s=>(
+          <div key={s.n} style={{background:CA,border:"1px solid "+BD,borderRadius:"10px",padding:"14px",borderTop:"3px solid "+s.color}}>
+            <div style={{width:"24px",height:"24px",borderRadius:"50%",background:s.color,color:"#fff",fontWeight:"700",fontSize:"0.78rem",display:"flex",alignItems:"center",justifyContent:"center",marginBottom:"8px"}}>{s.n}</div>
+            <div style={{fontWeight:"700",fontSize:"0.82rem",color:DK,marginBottom:"4px"}}>{s.title}</div>
+            <div style={{fontSize:"0.72rem",color:"#5a4535",lineHeight:"1.5"}}>{s.desc}</div>
+          </div>
+        ))}
+      </div>
+      <div style={{background:"#f7f0e6",borderRadius:"10px",padding:"12px 14px",marginBottom:"20px",fontSize:"0.79rem",color:"#3d2e1e",lineHeight:"1.65"}}>
+        Use the Technical Analysis framework to check whether the larger trend and structure support what you're seeing. Your exact chart timeframes will depend on the expected duration of the trade, which you'll determine in the next step.
+      </div>
+
+      <SectionLabel label="Is Price at a Meaningful Level?" sub="A setup needs a location. Identify the level where you expect price to react and be able to explain why that level matters." color={GR}/>
+      <div className="g2" style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"10px",marginBottom:"16px"}}>
+        <InfoCard icon="📍" title="Support or resistance" color={GR}>Look for a level price has previously respected. Repeated reactions can make a level more meaningful than a single touch.</InfoCard>
+        <InfoCard icon="📊" title="Relevant session levels" color={BL}>For intraday ideas, levels such as VWAP and session highs and lows can provide additional reference points.</InfoCard>
+        <InfoCard icon="🌫️" title="Between levels" color={RD}>If price is floating between meaningful levels, you may not yet have a clearly defined setup. Waiting for price to reach a level can give you a clearer decision point.</InfoCard>
+        <InfoCard icon="🕯️" title="Confirmation" color={GD}>Confirmation means the candle closed. Not "it looks like it's holding." Not "it's about to break." Closed. Everything before the close is a rumor, and rumors reverse.</InfoCard>
+      </div>
+
+      <RuleBox rule="A valid setup needs a location and a reason. Identify the level that matters and the chart evidence supporting your thesis before moving forward." color={GR}/>
+
+      <AskYourself
+        question="Can I point to the chart and explain what makes this a setup?"
+        no="Wait. Keep watching the idea."
+        yes="Continue building the trade."
+        color={GR}
+      />
+
+      <NextBtn label="Next: Choose the Style" onClick={onNext}/>
+    </div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════════════
+// TAB 4 — CHOOSE THE STYLE
+// ═══════════════════════════════════════════════════════════════
+function ChartStackStatic({style}){
+  return(
+    <div>
+      {style.charts.map((tf,idx)=>(
+        <div key={tf.tf} style={{background:CA,border:"1px solid "+BD,borderLeft:"4px solid "+tf.color,borderRadius:"12px",padding:"14px 16px",marginBottom:"8px"}}>
+          <div style={{display:"flex",alignItems:"center",gap:"12px",marginBottom:"10px"}}>
+            <div style={{width:"26px",height:"26px",borderRadius:"50%",background:tf.color,color:"#fff",fontWeight:"700",fontSize:"0.75rem",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}>{idx+1}</div>
+            <div style={{flex:1}}>
+              <div style={{display:"flex",alignItems:"center",gap:"8px",flexWrap:"wrap",marginBottom:"2px"}}>
+                <span style={{fontWeight:"700",fontSize:"0.88rem",color:DK}}>{tf.tf} Chart</span>
+                <span style={{display:"inline-block",padding:"2px 8px",borderRadius:"999px",background:tf.color+"18",color:tf.color,fontSize:"0.62rem",fontWeight:"700",letterSpacing:"0.08em",textTransform:"uppercase"}}>{tf.role}</span>
+              </div>
+              <div style={{fontSize:"0.73rem",color:"#8a7560",fontStyle:"italic"}}>"{tf.q}"</div>
+            </div>
+          </div>
+          {tf.checks.map((c,i)=>(
+            <div key={i} style={{display:"flex",gap:"10px",alignItems:"flex-start",marginBottom:"6px",padding:"9px 12px",background:"#f7f0e6",borderRadius:"8px"}}>
+              <div style={{width:"18px",height:"18px",borderRadius:"50%",border:"2px solid "+tf.color,flexShrink:0,marginTop:"1px"}}/>
+              <div style={{fontSize:"0.79rem",color:"#3d2e1e",lineHeight:"1.55"}}>{c}</div>
+            </div>
+          ))}
+        </div>
+      ))}
+      <RuleBox rule="Work the charts in order. If a timeframe fails, stop there. Do not move to the next chart looking for permission to trade." color={style.color}/>
+    </div>
+  );
+}
+
+function StyleCard({st,isOpen,onToggle}){
+  return(
+    <div style={{marginBottom:"8px"}}>
+      <div onClick={onToggle} style={{display:"flex",alignItems:"center",gap:"12px",padding:"15px 16px",cursor:"pointer",background:isOpen?"#fffcf7":CA,border:"1px solid "+(isOpen?st.color:BD),borderRadius:isOpen?"12px 12px 0 0":"12px",borderLeft:"4px solid "+st.color,transition:"all 0.15s"}}>
+        <div style={{flex:1}}>
+          <div style={{display:"flex",alignItems:"center",gap:"9px",flexWrap:"wrap",marginBottom:"3px"}}>
+            <span style={{fontFamily:"Georgia,serif",fontSize:"1.05rem",fontWeight:"700",color:DK}}>{st.label}</span>
+            <span style={{display:"inline-block",padding:"2px 9px",borderRadius:"999px",background:st.color+"18",color:st.color,fontSize:"0.62rem",fontWeight:"700",letterSpacing:"0.08em",textTransform:"uppercase"}}>{st.desc}</span>
+          </div>
+          <div style={{fontSize:"0.76rem",color:"#8a7560",lineHeight:"1.5"}}>{st.shortDef}</div>
+        </div>
+        <span style={{color:"#8a7560",fontSize:"13px",flexShrink:0,transition:"transform 0.2s",transform:isOpen?"rotate(180deg)":"rotate(0deg)"}}>▼</span>
+      </div>
+
+      {isOpen&&(
+        <div className="fu" style={{border:"1px solid "+st.color,borderTop:"none",borderRadius:"0 0 12px 12px",padding:"16px",background:CA}}>
+          <div style={{fontSize:"0.85rem",color:"#3d2e1e",lineHeight:"1.7",marginBottom:"14px"}}>{st.definition}</div>
+
+          <div className="g2" style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"10px",marginBottom:"12px"}}>
+            {[
+              {icon:"🎯",label:"When to use it",body:st.conditions,color:st.color},
+              {icon:"📡",label:"Entry signal",body:st.signal,color:st.color},
+              {icon:"⏱️",label:"Hold time",body:st.hold,color:GD},
+              {icon:"💼",label:"Position size",body:st.chain.premium,color:GR},
+            ].map(item=>(
+              <div key={item.label} style={{background:"#f7f0e6",borderRadius:"10px",padding:"12px 14px",borderLeft:"3px solid "+item.color}}>
+                <div style={{display:"flex",alignItems:"center",gap:"6px",marginBottom:"6px"}}>
+                  <span style={{fontSize:"1rem"}}>{item.icon}</span>
+                  <div style={{fontSize:"0.62rem",fontWeight:"700",letterSpacing:"0.1em",textTransform:"uppercase",color:item.color}}>{item.label}</div>
+                </div>
+                <div style={{fontSize:"0.78rem",color:"#3d2e1e",lineHeight:"1.55"}}>{item.body}</div>
+              </div>
+            ))}
+          </div>
+
+          <div className="g2" style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"10px",marginBottom:"12px"}}>
+            <div style={{background:"#e8faf3",borderRadius:"10px",padding:"13px 15px",borderLeft:"4px solid "+GR}}>
+              <div style={{fontSize:"0.62rem",fontWeight:"700",letterSpacing:"0.1em",textTransform:"uppercase",color:GR,marginBottom:"7px"}}>🎯 Profit Target</div>
+              <div style={{fontSize:"0.83rem",color:"#052e16",lineHeight:"1.6",fontWeight:"700"}}>{st.target}</div>
+            </div>
+            <div style={{background:"#fff0ee",borderRadius:"10px",padding:"13px 15px",borderLeft:"4px solid "+RD}}>
+              <div style={{fontSize:"0.62rem",fontWeight:"700",letterSpacing:"0.1em",textTransform:"uppercase",color:RD,marginBottom:"7px"}}>⛔ Trade Invalidation</div>
+              <div style={{fontSize:"0.83rem",color:"#5a1a1a",lineHeight:"1.6",fontWeight:"700"}}>{st.invalid}</div>
+            </div>
+          </div>
+
+          <GreenRed green={st.green} red={st.red} greenLabel={"Green flags — "+st.label} redLabel={"Red flags — "+st.label}/>
+
+          <div style={{marginTop:"18px"}}>
+            <SectionLabel label={"📈 Chart Stack — "+st.stack} sub="Work through them in order. All must pass." color={st.color}/>
+            <ChartStackStatic style={st}/>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function TimeToTargetTable(){
+  return(
+    <div style={{background:CA,border:"1px solid "+BD,borderRadius:"14px",overflow:"hidden",marginBottom:"16px"}}>
+      <div style={{overflowX:"auto"}}>
+        <table style={{width:"100%",borderCollapse:"collapse",minWidth:"620px"}}>
+          <thead>
+            <tr style={{background:"#f0e8da"}}>
+              {["","Scalp","Day","Swing","LEAP"].map((h,i)=>(
+                <th key={i} style={{padding:"10px 14px",fontSize:"0.62rem",fontWeight:"700",letterSpacing:"0.08em",textTransform:"uppercase",color:i===0?"#8a7560":STYLES[STYLE_ORDER[i-1]].color,textAlign:"left",whiteSpace:"nowrap"}}>{h}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {[
+              ["Expected time to target","time"],
+            ].map(([label,key],r)=>(
+              <tr key={label} style={{borderTop:"1px solid "+BD,background:r%2===0?"transparent":"#faf5ee"}}>
+                <td style={{padding:"11px 14px",fontWeight:"700",fontSize:"0.8rem",color:DK,whiteSpace:"nowrap"}}>{label}</td>
+                {STYLE_ORDER.map(id=>(
+                  <td key={id} style={{padding:"11px 14px",fontSize:"0.76rem",color:"#3d2e1e",whiteSpace:"nowrap"}}>{STYLES[id][key]}</td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+function ComparisonTable(){
+  return(
+    <div style={{background:CA,border:"1px solid "+BD,borderRadius:"14px",overflow:"hidden",marginTop:"16px"}}>
+      <div style={{background:"#f0e8da",padding:"12px 16px",borderBottom:"1px solid "+BD}}>
+        <div style={{fontWeight:"700",fontSize:"0.82rem",color:DK}}>📋 All Styles — Quick Comparison</div>
+        <div style={{fontSize:"0.72rem",color:"#8a7560",marginTop:"2px"}}>See how the requirements differ across all four styles</div>
+      </div>
+      <div style={{overflowX:"auto"}}>
+        <table style={{width:"100%",borderCollapse:"collapse",minWidth:"680px"}}>
+          <thead>
+            <tr style={{background:"#f7f0e6"}}>
+              {["Criterion","Scalp","Day Trade","Swing","LEAP"].map(h=>(<th key={h} style={{padding:"9px 14px",fontSize:"0.62rem",fontWeight:"700",letterSpacing:"0.08em",textTransform:"uppercase",color:"#8a7560",textAlign:"left",whiteSpace:"nowrap"}}>{h}</th>))}
+            </tr>
+          </thead>
+          <tbody>
+            {[
+              ["Hold time","Minutes–1 hour","Minutes–hours","Days–weeks","A year or more"],
+              ["Chart stack","15m → 5m → 1m","1h → 30m → 5m","Daily → 4H → 1H","Monthly → Weekly → Daily"],
+              ["DTE","7–14 days","7–14 days","30–60 days","12+ months"],
+              ["Delta","0.60–0.70","0.60–0.70","0.40–0.60","0.70–0.80"],
+              ["Theta","Barely matters","Minor factor","≤ 50% of Delta","Low by design"],
+              ["Risk per trade","≤ 3%","≤ 3%","3–5%","3–5%"],
+              ["Profit target","20–30%","20–30%","2R, scale out","Reassess at +50–100%"],
+              ["Trade invalidation","15–20%","15–20%","1R / broken level","Broken weekly/monthly trend"],
+            ].map((row,i)=>(
+              <tr key={i} style={{borderBottom:"1px solid "+BD,background:i%2===0?"transparent":"#faf5ee"}}>
+                <td style={{padding:"10px 14px",fontWeight:"700",fontSize:"0.82rem",color:DK,whiteSpace:"nowrap"}}>{row[0]}</td>
+                {[SC,RD,OR,PU].map((c,j)=>(
+                  <td key={j} style={{padding:"10px 14px"}}><span style={{display:"inline-block",padding:"2px 8px",borderRadius:"999px",background:c+"18",color:c,fontSize:"0.72rem",fontWeight:"700",whiteSpace:"nowrap"}}>{row[j+1]}</span></td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+function TabStyle({styleId,onSelect,onNext}){
+  return(
+    <div className="fu">
+      <QDA
+        question="How long should this trade reasonably take to reach my target?"
+        options={["Minutes","Hours","Days-Weeks","Multiple Months"]}
+        action="Choose the style that matches your estimate. You're not choosing an identity; you're choosing the approach that fits this trade."
+        color={OR}
+      />
+
+      <SectionLabel label="Four Styles" sub="Click on each style to learn more about it." color={OR}/>
+      <TimeToTargetTable/>
+
+      <div style={{background:"#fff4eb",border:"1px solid #fad0a8",borderRadius:"10px",padding:"11px 14px",marginBottom:"12px",display:"flex",gap:"10px",alignItems:"flex-start"}}>
+        <span style={{fontSize:"0.9rem",flexShrink:0}}>💡</span>
+        <div style={{fontSize:"0.77rem",color:"#5a4535",lineHeight:"1.55"}}>The style you open stays selected for the rest of the module. The contract criteria and the entry checks on the next two tabs adjust to match it.</div>
+      </div>
+
+      {STYLE_ORDER.map(id=>(
+        <StyleCard key={id} st={STYLES[id]} isOpen={styleId===id} onToggle={()=>onSelect(id)}/>
+      ))}
+
+      <ComparisonTable/>
+
+      <NextBtn label="Next: Build the Contract" onClick={onNext}/>
+    </div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════════════
+// TAB 5 — BUILD THE CONTRACT
+// ═══════════════════════════════════════════════════════════════
+function ChainCriteria({open,toggle}){
+  return(
+    <div>
+      {CHAIN_META.map(meta=>{
+        const isOpen=open===meta.key;
+        const accent = GD;
+        return(
+          <div key={meta.key} style={{marginBottom:"8px"}}>
+            <div onClick={()=>toggle(meta.key)} style={{display:"flex",alignItems:"center",gap:"12px",padding:"13px 16px",cursor:"pointer",background:isOpen?"#fffcf7":CA,border:"1px solid "+(isOpen?accent:BD),borderRadius:isOpen?"12px 12px 0 0":"12px",borderLeft:"4px solid "+accent,transition:"all 0.15s"}}>
+              <span style={{fontSize:"1.15rem",flexShrink:0}}>{meta.icon}</span>
+              <div style={{flex:1}}>
+                <div style={{display:"flex",alignItems:"center",gap:"8px",flexWrap:"wrap",marginBottom:"3px"}}>
+                  <span style={{fontWeight:"700",fontSize:"0.88rem",color:DK}}>{meta.label}</span>
+                </div>
+                <div style={{fontSize:"0.73rem",color:"#8a7560",fontStyle:"italic",lineHeight:"1.45"}}>"{meta.ask}"</div>
+              </div>
+              <span style={{color:"#8a7560",fontSize:"13px",flexShrink:0,transition:"transform 0.2s",transform:isOpen?"rotate(180deg)":"rotate(0deg)"}}>▼</span>
+            </div>
+            {isOpen&&(
+              <div className="fu" style={{border:"1px solid "+accent,borderTop:"none",borderRadius:"0 0 12px 12px",padding:"14px 16px",background:CA}}>
+                <div style={{fontSize:"0.81rem",color:"#3d2e1e",lineHeight:"1.65",marginBottom:"12px"}}>{meta.why}</div>
+
+                <div style={{marginBottom:"10px"}}>
+                  <div style={{fontSize:"0.62rem",fontWeight:"700",letterSpacing:"0.1em",textTransform:"uppercase",color:"#8a7560",marginBottom:"8px"}}>How this differs by style</div>
+                  {STYLE_ORDER.map(id=>(
+                    <div key={id} style={{display:"flex",gap:"10px",alignItems:"flex-start",padding:"8px 12px",background:"#f7f0e6",borderRadius:"8px",marginBottom:"6px",borderLeft:"3px solid "+STYLES[id].color}}>
+                      <div style={{fontSize:"0.72rem",fontWeight:"700",color:STYLES[id].color,minWidth:"78px"}}>{STYLES[id].label}</div>
+                      <div style={{fontSize:"0.78rem",color:"#3d2e1e",lineHeight:"1.5"}}>{STYLES[id].chain[meta.key]}</div>
+                    </div>
+                  ))}
+                </div>
+
+                {meta.guidance&&(
+                  <div style={{background:"#fff4eb",border:"1px solid #fad0a8",borderRadius:"8px",padding:"11px 13px",marginBottom:"10px"}}>
+                    <div style={{fontSize:"0.62rem",fontWeight:"700",letterSpacing:"0.12em",textTransform:"uppercase",color:"#B25A1E",marginBottom:"6px"}}>⚡ Dominique's Guidance</div>
+                    <div style={{fontSize:"0.79rem",color:"#5a4535",lineHeight:"1.65"}}>{meta.guidance}</div>
+                  </div>
+                )}
+
+                {meta.key==="premium"&&(
+                  <div style={{background:"#e8faf3",borderRadius:"8px",padding:"11px 13px",marginBottom:"10px"}}>
+                    <div style={{fontSize:"0.62rem",fontWeight:"700",letterSpacing:"0.12em",textTransform:"uppercase",color:"#065f46",marginBottom:"6px"}}>🧮 Worked example</div>
+                    <div style={{fontSize:"0.79rem",color:"#052e16",lineHeight:"1.65"}}>
+                      Account of $10,000, risking 3%. That's $300 of maximum risk on this trade. The contract is trading at $1.30, so one contract costs $1.30 × 100 = $130. Two contracts is $260, which fits under $300. Three contracts is $390, which does not. You buy two.
+                    </div>
+                  </div>
+                )}
+                <div style={{fontSize:"0.72rem",color:"#8a7560",fontStyle:"italic",paddingTop:"4px"}}>→ {meta.ref}</div>
+              </div>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function TabContract({onNext}){
+  const[open,setOpen]=useState(null);
+  const toggle=id=>setOpen(p=>p===id?null:id);
+  const accent = OR;
+
+  return(
+    <div className="fu">
+      <QDA
+        question="Does this contract support my thesis?"
+        options={["Choose","Keep Looking"]}
+        action="Evaluate the contract against your trade plan. Choose a strike and expiration that give your thesis room to work, then make sure the contract is liquid enough to enter and exit efficiently and that the position fits your risk plan. If it doesn't, keep looking. Never change the thesis to make the contract work."
+        color={accent}
+      />
+
+      <div style={{background:"#fff4eb",border:"1px solid #fad0a8",borderRadius:"10px",padding:"11px 14px",marginBottom:"16px",display:"flex",gap:"10px",alignItems:"flex-start"}}>
+        <span style={{fontSize:"0.9rem",flexShrink:0}}>💡</span>
+        <div style={{fontSize:"0.77rem",color:"#5a4535",lineHeight:"1.55"}}>The Options Chain module explains what each of these terms means. Here, you'll use them together to evaluate which contract best supports the trade you've planned.</div>
+      </div>
+
+      <SectionLabel label="Choose & Evaluate the Contract" sub="Open each one to understand how it affects your contract choice." color={accent}/>
+      <ChainCriteria open={open} toggle={toggle}/>
+
+      <RuleBox rule="A contract should support the trade you already planned. Choose the strike, expiration, and position size to fit your thesis, never change the thesis to justify the contract." color={accent}/>
+
+      <AskYourself
+        question="Does this contract give my trade enough time and liquidity to work, at a cost and size that fit my risk plan?"
+        no="Adjust the contract. Revisit the strike, expiration, liquidity, premium, or position size."
+        yes="Finalize the trade plan."
+        color={accent}
+      />
+
+      <NextBtn label="Next: Execute the Trade" onClick={onNext}/>
+    </div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════════════
+// TAB 6 — EXECUTE THE TRADE
+// ═══════════════════════════════════════════════════════════════
+function TabExecute(){
+  const accent = OR;
+
+  return(
+    <div className="fu">
+      <QDA
+        question="Is my plan complete?"
+        options={["Enter","Wait"]}
+        action="Before placing the order, confirm that your entry, contract, risk, target, and invalidation are all defined. If anything is still undecided, wait and finish the plan first."
+        color={accent}
+      />
+
+      <SectionLabel label="Write Your Plan" color={PU}/>
+      <div style={{background:CA,border:"1px solid "+BD,borderLeft:"4px solid "+PU,borderRadius:"12px",padding:"16px 18px",marginBottom:"18px"}}>
+        <div style={{fontSize:"0.83rem",color:"#3d2e1e",lineHeight:"1.7",marginBottom:"6px"}}>
+          Now that you have your plan, write it down in your Trade Plan.
+        </div>
+        <div style={{fontSize:"0.79rem",color:"#8a7560",lineHeight:"1.6",marginBottom:"14px"}}>
+          One page that captures your read on the chart, the contract you chose, and your entry, target, exit, and risk. The plan is the product, not the prediction.
+        </div>
+        <a href={LINK.planner} target="_blank" rel="noopener noreferrer"
+          style={{display:"inline-flex",alignItems:"center",gap:"7px",background:PU,borderRadius:"999px",padding:"9px 20px",textDecoration:"none",color:"#fff",fontSize:"0.78rem",fontWeight:"700",letterSpacing:"0.04em"}}>
+          📝 Open your Trade Plan <span style={{fontSize:"0.72rem"}}>↗</span>
+        </a>
+      </div>
+
+      <SectionLabel label="Final Checks — In Order" sub="Now check what you just wrote." color={accent}/>
+
+      <div style={{display:"flex",flexDirection:"column",gap:"10px",marginBottom:"18px"}}>
+        {[
+          {n:"1",color:GR,icon:"🕐",
+            title:"Is my entry level confirmed on the chart?",
+            body:"Price has reached your planned entry area and the confirmation you were waiting for has occurred.",
+            rule:"Enter on confirmation, not anticipation."},
+          {n:"2",color:accent,icon:"📋",
+            title:"Have I chosen a contract that supports the trade?",
+            body:"Confirm your strike, expiration, liquidity, premium, and position size. The contract should support the thesis you already built.",
+            rule:"Choose the contract to fit the trade. Never change the trade to justify the contract."},
+          {n:"3",color:PU,icon:"⛔",
+            title:"Do I know my exit before I enter?",
+            body:"Define your profit target, thesis invalidation, and maximum risk before placing the order.",
+            rule:"Know what gets you out at a win and what proves the trade wrong before you get in."},
+        ].map(item=>(
+          <div key={item.n} style={{background:CA,border:"1px solid "+BD,borderRadius:"12px",padding:"16px 18px",borderLeft:"4px solid "+item.color}}>
+            <div style={{display:"flex",gap:"14px",alignItems:"flex-start"}}>
+              <div style={{width:"32px",height:"32px",borderRadius:"50%",background:item.color,color:"#fff",fontWeight:"700",fontSize:"0.9rem",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}>{item.n}</div>
+              <div style={{flex:1}}>
+                <div style={{display:"flex",alignItems:"center",gap:"8px",marginBottom:"6px"}}>
+                  <span style={{fontSize:"1.1rem"}}>{item.icon}</span>
+                  <span style={{fontWeight:"700",fontSize:"0.9rem",color:DK}}>{item.title}</span>
+                </div>
+                <div style={{fontSize:"0.82rem",color:"#5a4535",lineHeight:"1.6",marginBottom:"10px"}}>{item.body}</div>
+                <RuleBox rule={item.rule} color={item.color}/>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <SectionLabel label="Place the Order" sub="Dominique's execution mechanics." color={accent}/>
+      <div className="g2" style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"10px",marginBottom:"18px"}}>
+        <InfoCard icon="⏰" title="Time of Day" color={OR}>Dominique likes the mid-morning window after the open settles, roughly 10:00 to 11:30 AM ET. She avoids the first 5 to 10 minutes because that opening volatility is a trap, and she's cautious in the lunchtime lull when volume thins out and moves get unreliable.</InfoCard>
+        <InfoCard icon="📝" title="Choose the Order Type" color={GR}>Decide how you'll enter the position. Limit orders let you define the price you're willing to pay; market orders prioritize execution over price. Ask yourself which order type best fits this entry.</InfoCard>
+      </div>
+
+      <div style={{background:CA,border:"1px solid "+BD,borderLeft:"4px solid "+GD,borderRadius:"12px",padding:"14px 16px",marginBottom:"10px"}}>
+        <div style={{display:"flex",alignItems:"center",gap:"8px",marginBottom:"10px"}}>
+          <span style={{fontSize:"1.1rem"}}>🕯️</span>
+          <span style={{fontWeight:"700",fontSize:"0.82rem",color:DK}}>Candle Confirmation</span>
+        </div>
+        <div style={{fontSize:"0.78rem",color:"#5a4535",lineHeight:"1.6",marginBottom:"10px"}}>Whatever the style, wait for the close. Which close depends on the trigger chart you're trading.</div>
+        {STYLE_ORDER.map(id=>(
+          <div key={id} style={{display:"flex",gap:"10px",alignItems:"flex-start",padding:"8px 12px",background:"#f7f0e6",borderRadius:"8px",marginBottom:"6px",borderLeft:"3px solid "+STYLES[id].color}}>
+            <div style={{fontSize:"0.72rem",fontWeight:"700",color:STYLES[id].color,minWidth:"78px"}}>{STYLES[id].label}</div>
+            <div style={{fontSize:"0.78rem",color:"#3d2e1e",lineHeight:"1.5"}}>The {STYLES[id].candle} close</div>
+          </div>
+        ))}
+      </div>
+
+      <div style={{background:CA,border:"1px solid "+BD,borderLeft:"4px solid "+accent,borderRadius:"12px",padding:"14px 16px",marginBottom:"18px"}}>
+        <div style={{display:"flex",alignItems:"center",gap:"8px",marginBottom:"10px"}}>
+          <span style={{fontSize:"1.1rem"}}>💬</span>
+          <span style={{fontWeight:"700",fontSize:"0.82rem",color:DK}}>The mindset</span>
+        </div>
+        <div style={{fontSize:"0.78rem",color:"#5a4535",lineHeight:"1.6",marginBottom:"10px"}}>"I know why I'm in, how long I expect to be in, and exactly what tells me I'm wrong. If I can't say all three out loud, I don't have a trade yet."</div>
+        {STYLE_ORDER.map(id=>(
+          <div key={id} style={{display:"flex",gap:"10px",alignItems:"flex-start",padding:"8px 12px",background:"#f7f0e6",borderRadius:"8px",marginBottom:"6px",borderLeft:"3px solid "+STYLES[id].color}}>
+            <div style={{fontSize:"0.72rem",fontWeight:"700",color:STYLES[id].color,minWidth:"78px"}}>{STYLES[id].label}</div>
+            <div style={{fontSize:"0.78rem",color:"#3d2e1e",lineHeight:"1.5",fontStyle:"italic"}}>{STYLES[id].mindset}</div>
+          </div>
+        ))}
+      </div>
+
+      <SectionLabel label="Final Review" sub="Say these out loud before you place the order." color={accent}/>
+      <div style={{background:CA,border:"1px solid "+BD,borderRadius:"14px",overflow:"hidden",marginBottom:"18px"}}>
+        {[
+          "Is my entry confirmed?",
+          "Does this contract support my trade?",
+          "Are my exit and risk defined?",
+        ].map((q,i,arr)=>(
+          <div key={i} style={{display:"flex",gap:"12px",alignItems:"center",padding:"13px 16px",borderBottom:i<arr.length-1?"1px solid "+BD:"none"}}>
+            <div style={{width:"24px",height:"24px",borderRadius:"50%",background:accent,color:"#fff",fontWeight:"700",fontSize:"0.72rem",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}>{i+1}</div>
+            <div style={{fontSize:"0.88rem",color:DK,fontStyle:"italic",fontFamily:"Georgia,serif"}}>{q}</div>
+          </div>
+        ))}
+      </div>
+
+      <DomQ>If this trade moved against me immediately, would I still trust my plan?</DomQ>
+
+      <div style={{background:"linear-gradient(130deg,#1a1108,#2c1d0e)",borderRadius:"14px",padding:"22px 24px",marginTop:"20px"}}>
+        <div style={{fontSize:"0.65rem",fontWeight:"700",letterSpacing:"0.15em",textTransform:"uppercase",color:"#9a7a55",marginBottom:"8px"}}>🗺️ End of module</div>
+        <div style={{fontFamily:"Georgia,serif",fontSize:"1.35rem",color:"#fff",marginBottom:"14px"}}>Your Trade Plan Is Complete</div>
+        <div style={{fontSize:"0.8rem",color:"#d4a87a",marginBottom:"12px"}}>You now have:</div>
+        {[
+          "A trade thesis",
+          "A validated setup",
+          "The appropriate trading style",
+          "A contract that supports your thesis",
+          "Defined risk",
+          "Defined profit target",
+          "A completed Trade Plan",
+        ].map((t,i)=>(
+          <div key={i} style={{display:"flex",gap:"10px",alignItems:"flex-start",padding:"6px 0"}}>
+            <span style={{color:GR,fontSize:"0.85rem",flexShrink:0}}>✅</span>
+            <span style={{fontSize:"0.85rem",color:"#e8ddd0",lineHeight:"1.5"}}>{t}</span>
+          </div>
+        ))}
+        <div style={{marginTop:"14px",paddingTop:"14px",borderTop:"1px solid rgba(255,255,255,0.09)",fontFamily:"Georgia,serif",fontSize:"1rem",color:"#fff"}}>
+          Your plan is complete. Place the trade according to the plan.
+        </div>
+      </div>
+
+      <Resources items={TOOLS}/>
+
+      <div style={{marginTop:"20px",textAlign:"center",fontSize:"0.65rem",color:"#b0a090",letterSpacing:"0.05em"}}>
+        <span style={{fontFamily:"Georgia,serif",fontStyle:"italic"}}>demystified</span> · For educational purposes only
+      </div>
+    </div>
+  );
+}
+
+// ── App ───────────────────────────────────────────────────────
+const TABS=[
+  {label:"Idea",     icon:"💡"},
+  {label:"Context",  icon:"☀️"},
+  {label:"Validate", icon:"📈"},
+  {label:"Style",    icon:"⏱️"},
+  {label:"Contract", icon:"⛓️"},
+  {label:"Execute",  icon:"🚀"},
+];
+
+function App(){
+  const[styleId,setStyleId]=useState(null);
+  const[tab,setTab]=useState(0);
+
+  function goTab(i){ setTab(i); window.scrollTo({top:0,behavior:"smooth"}); }
+  function selectStyle(id){ setStyleId(p=>p===id?null:id); }
+
+  return(
+    <div>
+      <div style={{background:DK,padding:"11px 20px",display:"flex",justifyContent:"space-between",alignItems:"center"}}>
+        <span style={{fontFamily:"Georgia,serif",fontStyle:"italic",fontSize:"1.2rem",color:"#fff"}}>demystified</span>
+        <a href="https://options101-hub.vercel.app/"
+          style={{display:"flex",alignItems:"center",gap:"6px",background:"rgba(255,255,255,0.08)",border:"1px solid rgba(255,255,255,0.14)",borderRadius:"999px",padding:"5px 14px",textDecoration:"none"}}
+          onMouseOver={e=>e.currentTarget.style.background="rgba(255,255,255,0.15)"}
+          onMouseOut={e=>e.currentTarget.style.background="rgba(255,255,255,0.08)"}>
+          <span style={{color:"#d4a87a",fontSize:"0.8rem"}}>←</span>
+          <span style={{fontSize:"0.65rem",fontWeight:"700",letterSpacing:"0.1em",textTransform:"uppercase",color:"#d4a87a"}}>Options 101 Hub</span>
+        </a>
+        <div style={{width:"22px",height:"22px",background:OR,borderRadius:"5px"}}/>
+      </div>
+
+      <div style={{maxWidth:"860px",margin:"0 auto",padding:"22px 16px 60px"}}>
+        <div style={{marginBottom:"14px"}}>
+          <div style={{fontSize:"0.62rem",fontWeight:"700",letterSpacing:"0.14em",textTransform:"uppercase",color:"#8a7560",marginBottom:"6px"}}>Module 5</div>
+          <h1 style={{fontFamily:"Georgia,serif",fontSize:"clamp(1.7rem,4vw,2.3rem)",color:DK,letterSpacing:"-0.03em",lineHeight:"1.15",marginBottom:"4px"}}>Trade Planning</h1>
+          <p style={{color:"#8a7560",fontSize:"0.85rem"}}>From market open to order placed.</p>
+        </div>
+
+        <div style={{display:"flex",gap:"2px",background:"#e4d8c8",borderRadius:"12px",padding:"3px",marginBottom:"10px"}}>
+          {TABS.map((t,i)=>(
+            <button key={i} onClick={()=>goTab(i)} style={{
+              flex:1,padding:"9px 2px",border:"none",borderRadius:"9px",cursor:"pointer",
+              fontWeight:"700",fontSize:"0.58rem",letterSpacing:"0.01em",transition:"all 0.18s",
+              background:tab===i?"#fff":"transparent",
+              color:tab===i?OR:"#8a7560",
+              boxShadow:tab===i?"0 1px 6px rgba(0,0,0,0.09)":"none",lineHeight:"1.3"}}>
+              <div style={{fontSize:"0.85rem"}}>{t.icon}</div>
+              <div style={{marginTop:"2px"}}>{t.label}</div>
+            </button>
+          ))}
+        </div>
+
+        <div style={{height:"3px",background:"#e4d8c8",borderRadius:"2px",marginBottom:"20px"}}>
+          <div style={{height:"100%",width:((tab/(TABS.length-1))*100)+"%",background:OR,borderRadius:"2px",transition:"width 0.4s ease"}}/>
+        </div>
+
+        {tab===0&&<TabIdea     onNext={()=>goTab(1)}/>}
+        {tab===1&&<TabContext  onNext={()=>goTab(2)}/>}
+        {tab===2&&<TabValidate onNext={()=>goTab(3)}/>}
+        {tab===3&&<TabStyle    styleId={styleId} onSelect={selectStyle} onNext={()=>goTab(4)}/>}
+        {tab===4&&<TabContract onNext={()=>goTab(5)}/>}
+        {tab===5&&<TabExecute/>}
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
+</body>
+</html>
